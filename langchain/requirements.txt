@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+pydantic
+langchain
+langchain-core
+langchain-tavily
+langgraph
+langgraph-checkpoint
+dashscope
+python-dotenv
+tavily-python

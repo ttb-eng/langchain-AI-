@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 私人厨师</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#f97316;
+  --primary-hover:#ea580c;
+  --primary-light:#fff7ed;
+  --bg:#f5f5f5;
+  --card:#fff;
+  --text:#1a1a2e;
+  --text2:#6b7280;
+  --border:#e5e7eb;
+}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;background:var(--bg);color:var(--text)}
+#app{max-width:768px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--card)}
+
+/* Header */
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.h-left{display:flex;align-items:center;gap:10px}
+.h-left h1{font-size:17px;font-weight:700;background:linear-gradient(135deg,var(--primary),#dc2626);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.h-left small{font-size:11px;color:var(--text2);display:block;-webkit-text-fill-color:var(--text2)}
+#newBtn{padding:7px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:13px;cursor:pointer;white-space:nowrap}
+#newBtn:hover{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
+
+/* Chat */
+#chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+
+/* Welcome */
+.welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 20px;gap:8px}
+.welcome .icon{font-size:52px}
+.welcome h2{font-size:19px;font-weight:600}
+.welcome p{font-size:14px;color:var(--text2);max-width:340px}
+.welcome .tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.welcome .tags button{padding:7px 14px;border:1px solid #ffedd5;border-radius:18px;background:var(--primary-light);color:var(--primary);font-size:13px;cursor:pointer}
+.welcome .tags button:hover{background:#ffedd5}
+
+/* Messages */
+.msg{display:flex;flex-direction:column;max-width:85%;animation:fadeIn .2s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg.me{align-self:flex-end;align-items:flex-end}
+.msg.ai{align-self:flex-start;align-items:flex-start}
+.msg .b{padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.6;word-break:break-word}
+.msg.me .b{background:#f97316;color:#fff;border-bottom-right-radius:3px}
+.msg.ai .b{background:#f3f4f6;color:var(--text);border-bottom-left-radius:3px}
+.msg.ai .b p{margin-bottom:6px}
+.msg.ai .b p:last-child{margin-bottom:0}
+.msg.ai .b ul,.msg.ai .b ol{margin:4px 0;padding-left:18px}
+.msg.ai .b li{margin-bottom:2px}
+.msg.ai .b strong{font-weight:600}
+.msg.ai .b h3,.msg.ai .b h4{margin:8px 0 3px;font-weight:600}
+.msg.ai .b h3{font-size:15px}
+.msg.ai .b h4{font-size:14px}
+.msg.ai .b code{background:rgba(0,0,0,.06);padding:1px 4px;border-radius:3px;font-size:13px}
+.msg.ai .b pre{background:rgba(0,0,0,.06);padding:10px;border-radius:6px;overflow-x:auto;margin:6px 0}
+
+/* Typing */
+.typing{display:flex;gap:4px;padding:10px 14px;background:#f3f4f6;border-radius:14px;border-bottom-left-radius:3px;align-self:flex-start}
+.typing.hide{display:none}
+.typing span{width:7px;height:7px;background:#9ca3af;border-radius:50%;animation:bounce 1.4s infinite both}
+.typing span:nth-child(1){animation-delay:-.32s}
+.typing span:nth-child(2){animation-delay:-.16s}
+@keyframes bounce{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* Error */
+.err{color:#dc2626;font-size:13px;padding:8px 12px;background:#fef2f2;border-radius:8px;text-align:center;animation:fadeIn .2s}
+
+/* Footer */
+footer{flex-shrink:0;border-top:1px solid var(--border);padding:10px 12px 8px}
+#preview{display:flex;align-items:center;gap:6px;padding:6px 10px;margin-bottom:6px;background:var(--primary-light);border-radius:8px;border:1px solid #ffedd5}
+#preview.hide{display:none}
+#preview img{width:40px;height:40px;object-fit:cover;border-radius:5px}
+#preview span{font-size:12px;color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#preview button{background:none;border:none;font-size:18px;color:#9ca3af;cursor:pointer;padding:0 4px}
+#row{display:flex;align-items:flex-end;gap:6px}
+#row textarea{flex:1;border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:14px;font-family:inherit;line-height:1.5;resize:none;outline:none;min-height:40px;max-height:100px;background:#fafafa}
+#row textarea:focus{border-color:var(--primary);background:#fff}
+#row button{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:none;border-radius:10px;cursor:pointer;flex-shrink:0;transition:all .15s}
+#imgBtn{background:#fafafa;border:1px solid var(--border);color:var(--text2)}
+#imgBtn:hover{background:var(--primary-light);color:var(--primary)}
+#sendBtn{background:var(--primary);color:#fff}
+#sendBtn:hover:not(:disabled){background:var(--primary-hover)}
+#sendBtn:disabled{background:#d1d5db;cursor:not-allowed}
+.hint{text-align:center;font-size:11px;color:#9ca3af;margin-top:6px;user-select:none}
+#chat::-webkit-scrollbar{width:5px}
+#chat::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:3px}
+@media(max-width:480px){header{padding:10px 12px}.h-left h1{font-size:15px}#chat{padding:10px}.msg{max-width:92%}}
+</style>
+</head>
+<body>
+
+<div id="app">
+<header>
+  <div class="h-left">
+    <span style="font-size:26px">👨‍🍳</span>
+    <div>
+      <h1>AI 私人厨师</h1>
+      <small>上传食材图片，获取食谱推荐</small>
+    </div>
+  </div>
+  <button id="newBtn">+ 新对话</button>
+</header>
+
+<div id="chat"></div>
+
+<footer>
+  <div id="preview" class="hide">
+    <img id="previewImg" src="">
+    <span id="fileName"></span>
+    <button id="rmImg">&times;</button>
+  </div>
+  <div id="row">
+    <button id="imgBtn" title="添加图片">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+    </button>
+    <input type="file" id="fileInput" accept="image/*" style="display:none">
+    <textarea id="input" placeholder="描述食材，如：鸡蛋、西红柿..." rows="1"></textarea>
+    <button id="sendBtn" disabled>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+  <div class="hint">AI 生成仅供参考</div>
+</footer>
+</div>
+
+<script>
+// ===== State =====
+let tid = localStorage.tid || ('t' + Date.now() + Math.random().toString(36).slice(2,6));
+localStorage.tid = tid;
+let streaming = false;
+let abortCtrl = null;
+
+// ===== DOM refs =====
+const $ = s => document.querySelector(s);
+const chat = $('#chat');
+const input = $('#input');
+const sendBtn = $('#sendBtn');
+const imgBtn = $('#imgBtn');
+const fileInput = $('#fileInput');
+const preview = $('#preview');
+const previewImg = $('#previewImg');
+const fileName = $('#fileName');
+const rmImg = $('#rmImg');
+const newBtn = $('#newBtn');
+
+// ===== Init =====
+loadHistory();
+renderWelcome();
+bindEvents();
+
+function bindEvents() {
+  sendBtn.onclick = sendMsg;
+  input.onkeydown = e => { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } };
+  input.oninput = () => { updateBtn(); autoSize(); };
+  imgBtn.onclick = () => fileInput.click();
+  fileInput.onchange = onFile;
+  rmImg.onclick = clearFile;
+  newBtn.onclick = newChat;
+}
+
+// ===== Load history =====
+async function loadHistory() {
+  try {
+    const r = await fetch('/api/v1/chat/messages?thread_id='+encodeURIComponent(tid));
+    if (!r.ok) return;
+    const data = await r.json();
+    if (!data.length) return;
+    clearWelcome();
+    data.forEach(m => {
+      if (m.role==='user') addMsg('me', typeof m.content==='string' ? m.content : '[图片]');
+      else if (m.role==='assistant') addMsg('ai', md(m.content));
+    });
+    scrollDown();
+  } catch(e) {}
+}
+
+// ===== Send =====
+async function sendMsg() {
+  const text = input.value.trim();
+  const hasImg = !preview.classList.contains('hide');
+  if (!text && !hasImg) return;
+  if (streaming) return;
+
+  clearWelcome();
+  addMsg('me', text || (hasImg ? '看看这些食材' : ''));
+
+  const imgData = hasImg ? previewImg.src : null;
+  input.value = ''; autoSize(); updateBtn(); clearFile();
+  showTyping(true);
+  const bubble = addMsg('ai', '');
+  streaming = true;
+  sendBtn.disabled = true;
+  abortCtrl = new AbortController();
+
+  try {
+    const body = { prompt: text || (hasImg ? '请根据食材推荐菜谱' : ''), thread_id: tid };
+    if (imgData) body.image = imgData;
+
+    const res = await fetch('/api/v1/chat/stream', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body), signal: abortCtrl.signal
+    });
+
+    showTyping(false);
+
+    if (!res.ok) {
+      let msg = '请求失败 ('+res.status+')';
+      try { const j = await res.json(); if (j.detail) msg = j.detail; } catch(e) {}
+      throw new Error(msg);
+    }
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let full = '';
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      full += dec.decode(value, {stream: true});
+      bubble.innerHTML = md(full);
+      scrollDown();
+    }
+    await loadHistory();
+  } catch(e) {
+    if (e.name==='AbortError') { bubble.textContent = ''; }
+    else { bubble.textContent = ''; showErr(e.message); }
+  } finally {
+    streaming = false; abortCtrl = null; sendBtn.disabled = false; scrollDown();
+  }
+}
+
+// ===== Helpers =====
+function addMsg(role, html) {
+  const d = document.createElement('div');
+  d.className = 'msg '+role;
+  const b = document.createElement('div');
+  b.className = 'b';
+  b.innerHTML = html || '';
+  d.appendChild(b);
+  chat.appendChild(d);
+  scrollDown();
+  return b;
+}
+
+function showTyping(show) {
+  let el = chat.querySelector('.typing');
+  if (show) {
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'typing';
+      el.innerHTML = '<span></span><span></span><span></span>';
+      chat.appendChild(el);
+    }
+    el.classList.remove('hide');
+  } else if (el) {
+    el.classList.add('hide');
+  }
+  scrollDown();
+}
+
+function showErr(msg) {
+  const d = document.createElement('div');
+  d.className = 'err';
+  d.textContent = msg;
+  chat.appendChild(d);
+  scrollDown();
+  setTimeout(()=>d.remove(), 4000);
+}
+
+function scrollDown() { chat.scrollTop = chat.scrollHeight; }
+
+function updateBtn() {
+  sendBtn.disabled = !(input.value.trim() || !preview.classList.contains('hide')) || streaming;
+}
+
+function autoSize() {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 100)+'px';
+  updateBtn();
+}
+
+// ===== File / Image =====
+function onFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > 10*1024*1024) { showErr('图片不能超过 10MB'); fileInput.value=''; return; }
+  if (!f.type.startsWith('image/')) { showErr('请选择图片文件'); fileInput.value=''; return; }
+  const r = new FileReader();
+  r.onload = function(ev) {
+    previewImg.src = ev.target.result;
+    fileName.textContent = f.name;
+    preview.classList.remove('hide');
+    updateBtn();
+  };
+  r.readAsDataURL(f);
+  fileInput.value = '';
+}
+
+function clearFile() {
+  preview.classList.add('hide');
+  previewImg.src = '';
+  fileName.textContent = '';
+  fileInput.value = '';
+  updateBtn();
+}
+
+// ===== New Chat =====
+function newChat() {
+  if (streaming && abortCtrl) abortCtrl.abort();
+  tid = 't'+Date.now()+Math.random().toString(36).slice(2,6);
+  localStorage.tid = tid;
+  chat.innerHTML = '';
+  renderWelcome();
+}
+
+// ===== Welcome =====
+function renderWelcome() {
+  if (chat.querySelector('.msg')) return;
+  chat.innerHTML = `
+    <div class="welcome">
+      <div class="icon">🍳</div>
+      <h2>今天想吃什么？</h2>
+      <p>告诉我你有哪些食材，或上传一张冰箱的照片</p>
+      <div class="tags">
+        <button data-txt="我有鸡蛋和西红柿，能做什么菜？">鸡蛋+西红柿</button>
+        <button data-txt="冰箱里有鸡胸肉、西兰花和胡萝卜">鸡胸肉+西兰花</button>
+        <button data-txt="推荐几道简单素食">素食推荐</button>
+        <button data-txt="不想吃太重口味的，有什么推荐？">清淡饮食</button>
+      </div>
+    </div>`;
+  chat.querySelectorAll('.tags button').forEach(b => {
+    b.onclick = () => {
+      input.value = b.dataset.txt;
+      autoSize();
+      sendMsg();
+    };
+  });
+}
+
+function clearWelcome() {
+  const w = chat.querySelector('.welcome');
+  if (w) w.remove();
+}
+
+// ===== Simple Markdown =====
+function esc(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+function md(t) {
+  if (!t) return '';
+  let h = esc(t);
+  h = h.replace(/```(\w*)\n?([\s\S]*?)```/g, (_,l,c)=>'<pre><code>'+esc(c.trim())+'</code></pre>');
+  h = h.replace(/`([^`]+)`/g, '<code>$1</code>');
+  h = h.replace(/^### (.+)$/gm, '<h4>$1</h4>');
+  h = h.replace(/^## (.+)$/gm, '<h3>$1</h3>');
+  h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  h = h.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  h = h.replace(/(^(?:[-*] .+\n?)+)/gm, m => '<ul>'+m.split('\n').filter(l=>l.trim()).map(l=>'<li>'+l.replace(/^[-*]\s+/,'')+'</li>').join('')+'</ul>');
+  h = h.replace(/(^(?:\d+\.\s.+\n?)+)/gm, m => '<ol>'+m.split('\n').filter(l=>l.trim()).map(l=>'<li>'+l.replace(/^\d+\.\s+/,'')+'</li>').join('')+'</ol>');
+  h = h.replace(/\n\n/g, '</p><p>');
+  h = h.replace(/\n/g, '<br>');
+  if (!h.startsWith('<')) h = '<p>'+h+'</p>';
+  h = h.replace(/<p>\s*<(ul|ol|pre|h[34])/g, '<$1');
+  h = h.replace(/<\/(ul|ol|pre|h[34])>\s*<\/p>/g, '</$1>');
+  h = h.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank">$1</a>');
+  return h;
+}
+</script>
+</body>
+</html>
